@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tontine App - Lubumbashi</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f2f4f8;color:#111}
+header{background:#6a1b9a;color:#fff;padding:20px;text-align:center}
+header h1{margin:0;font-size:24px}
+header p{margin:5px 0 0;opacity:.9}
+.container{max-width:900px;margin:auto;padding:15px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2{margin-top:0;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input,select{flex:1;min-width:140px;padding:11px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+button{padding:11px 16px;border:0;border-radius:8px;background:#6a1b9a;color:#fff;font-weight:bold;cursor:pointer;font-size:15px}
+button.green{background:#2e7d32}
+button.red{background:#e53935}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
+.badge{padding:4px 8px;border-radius:20px;font-size:12px;font-weight:bold}
+.paye{background:#e8f5e9;color:#2e7d32}
+.impaye{background:#ffebee;color:#e53935}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{flex:1;min-width:140px;background:#f3e5f5;border-radius:10px;padding:14px;text-align:center}
+.stat b{font-size:22px;display:block;color:#6a1b9a}
+</style>
+</head>
+<body>
+<header><h1>💰 TONTINE APP</h1><p>Gère ta tontine facilement - Lubumbashi</p></header>
+<div class="container">
+<div class="stats">
+<div class="stat"><span>Membres</span><b id="nbMembres">0</b></div>
+<div class="stat"><span>Total Collecté</span><b id="total">0 CDF</b></div>
+<div class="stat"><span>Tour Actuel</span><b id="tour">Tour 1</b></div>
+</div>
+
+<div class="card">
+<h2>⚙️ Paramètres de la tontine</h2>
+<div class="row">
+<input id="nomTontine" placeholder="Nom de la tontine ex: Tontine Famille">
+<input id="montant" type="number" placeholder="Montant par tour ex: 50000">
+<input id="frequence" placeholder="Fréquence ex: Chaque semaine">
+</div><br>
+<button onclick="sauverParams()">Enregistrer les paramètres</button>
+<p id="infoParams"></p>
+</div>
+
+<div class="card">
+<h2>👥 Ajouter un membre</h2>
+<div class="row">
+<input id="nomMembre" placeholder="Nom du membre ex: Rebecca">
+<input id="telMembre" placeholder="Téléphone ex: 097...">
+</div><br>
+<button class="green" onclick="ajouterMembre()">+ Ajouter le membre</button>
+</div>
+
+<div class="card">
+<h2>📋 Liste des membres</h2>
+<table><thead><tr><th>Nom</th><th>Téléphone</th><th>Statut ce tour</th><th>Action</th></tr></thead><tbody id="liste"></tbody></table>
+<br>
+<button onclick="tourSuivant()">➡️ Passer au tour suivant</button>
+<button class="red" onclick="reinitialiser()">🗑️ Tout effacer</button>
+</div>
+
+<div class="card">
+<h2>🏆 Bénéficiaire du tour</h2>
+<p id="beneficiaire">Ajoute des membres pour voir le bénéficiaire.</p>
+</div>
+</div>
+
+<script>
+let membres = JSON.parse(localStorage.getItem('tontine_membres')||'[]');
+let tourActuel = parseInt(localStorage.getItem('tontine_tour')||'1');
+let params = JSON.parse(localStorage.getItem('tontine_params')||'{}');
+function sauver(){localStorage.setItem('tontine_membres',JSON.stringify(membres));localStorage.setItem('tontine_tour',tourActuel);localStorage.setItem('tontine_params',JSON.stringify(params));afficher();}
+function sauverParams(){params={nom:document.getElementById('nomTontine').value,montant:document.getElementById('montant').value,frequence:document.getElementById('frequence').value};sauver();document.getElementById('infoParams').innerText='✅ Paramètres enregistrés : '+params.nom+' - '+params.montant+' CDF - '+params.frequence;}
+function ajouterMembre(){let nom=document.getElementById('nomMembre').value.trim();let tel=document.getElementById('telMembre').value.trim();if(!nom){alert('Écris le nom du membre');return;}membres.push({nom:nom,tel:tel,paye:false});document.getElementById('nomMembre').value='';document.getElementById('telMembre').value='';sauver();}
+function basculer(i){membres[i].paye=!membres[i].paye;sauver();}
+function supprimer(i){if(confirm('Supprimer '+membres[i].nom+' ?')){membres.splice(i,1);sauver();}}
+function tourSuivant(){tourActuel++;membres.forEach(m=>m.paye=false);sauver();}
+function reinitialiser(){if(confirm('Tout effacer ?')){membres=[];tourActuel=1;sauver();}}
+function afficher(){
+document.getElementById('nbMembres').innerText=membres.length;
+let montant=params.montant||0;
+let payes=membres.filter(m=>m.paye).length;
+document.getElementById('total').innerText=(payes*montant).toLocaleString()+' CDF';
+document.getElementById('tour').innerText='Tour '+tourActuel;
+let html='';
+membres.forEach((m,i)=>{html+='<tr><td><b>'+m.nom+'</b></td><td>'+m.tel+'</td><td><span class="badge '+(m.paye?'paye':'impaye')+'">'+(m.paye?'✅ Payé':'❌ Pas encore')+'</span></td><td><button onclick="basculer('+i+')">'+(m.paye?'Annuler':'Marquer payé')+'</button> <button class="red" onclick="supprimer('+i+')">X</button></td></tr>';});
+document.getElementById('liste').innerHTML=html||'<tr><td colspan="4">Aucun membre pour le moment</td></tr>';
+if(membres.length>0){let idx=(tourActuel-1)%membres.length;document.getElementById('beneficiaire').innerHTML='🎉 <b>'+membres[idx].nom+'</b> reçoit <b>'+(montant*membres.length).toLocaleString()+' CDF</b> ce tour !';}
+if(params.nom){document.getElementById('infoParams').innerText='Tontine : '+params.nom+' - '+params.montant+' CDF - '+params.frequence;}
+}
+afficher();
+</script>
+</body>
+</html>
